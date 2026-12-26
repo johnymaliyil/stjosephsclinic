@@ -3102,6 +3102,31 @@ window.applyReportPreset = function(preset){
   state.reportDetailFilter = null;
   reloadCurrentReportTab();
 };
+// Full calendar-month range for "monthsAgo" months back (0 = current month).
+// Starts from the 1st of the current month before subtracting, so this is
+// safe to call on any day of the month (e.g. no Jan-31-minus-a-month bug).
+function monthRangeISO(monthsAgo){
+  const d = new Date();
+  d.setDate(1);
+  d.setMonth(d.getMonth() - monthsAgo);
+  const y = d.getFullYear(), m = d.getMonth();
+  const from = `${y}-${String(m+1).padStart(2,'0')}-01`;
+  const lastDay = new Date(y, m+1, 0).getDate();
+  const to = `${y}-${String(m+1).padStart(2,'0')}-${String(lastDay).padStart(2,'0')}`;
+  return { from, to };
+}
+function monthOffsetLabel(monthsAgo){
+  const d = new Date();
+  d.setDate(1);
+  d.setMonth(d.getMonth() - monthsAgo);
+  return d.toLocaleDateString('en-IN', { month:'long', year:'numeric' });
+}
+window.applyReportMonthOffset = function(monthsAgo){
+  const { from, to } = monthRangeISO(Number(monthsAgo));
+  state.reportFrom = from; state.reportTo = to;
+  state.reportDetailFilter = null;
+  reloadCurrentReportTab();
+};
 function filteredReportBills(){
   const f = state.reportDetailFilter;
   if(!f) return [];
@@ -5263,6 +5288,10 @@ function viewAdminReports(){
         <button class="btn btn-outline btn-small" onclick="applyReportPreset('today')">Today</button>
         <button class="btn btn-outline btn-small" onclick="applyReportPreset('week')">This week</button>
         <button class="btn btn-outline btn-small" onclick="applyReportPreset('month')">This month</button>
+        <select onchange="if(this.value) applyReportMonthOffset(this.value); this.value='';" style="width:auto;">
+          <option value="">Previous months…</option>
+          ${Array.from({length:12}, (_,i)=>i+1).map(n=>`<option value="${n}">${escapeHtml(monthOffsetLabel(n))}</option>`).join('')}
+        </select>
       </div>
       <div class="search-row">
         <input type="date" value="${escapeHtml(state.reportFrom)}" onchange="setReportFrom(this.value)">
